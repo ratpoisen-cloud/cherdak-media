@@ -341,7 +341,7 @@ function showHome(push = true) {
   articlePage.hidden = true;
   mainEl.hidden = false;
   readingProgressBar.style.width = '0%';
-  document.title = 'Чердак Медиа — независимый культурный журнал';
+  document.title = 'Чердак Медиа — авторский культурный журнал';
 
   if (push) {
     const url = new URL(window.location.href);
