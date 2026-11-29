@@ -244,6 +244,7 @@
     <div class="admin-tabs" role="tablist">
       <button class="admin-tab is-active" data-admin-tab="articles" type="button">Публикации и видимость</button>
       <button class="admin-tab" data-admin-tab="integrations" type="button">Интеграции с каналами</button>
+      <button class="admin-tab" data-admin-tab="admins" type="button">Администраторы</button>
       <button class="admin-tab" data-admin-tab="database" type="button">Supabase / БД</button>
     </div>
 
@@ -280,7 +281,26 @@
       </form>
     </div>
 
-    <!-- Вкладка 3: Подключение Supabase -->
+    <!-- Вкладка 3: Администраторы -->
+    <div id="adminTabAdmins" class="admin-panel" hidden>
+      <div class="admin-db-card" style="margin-bottom: 20px;">
+        <h3>Назначить администратора</h3>
+        <p>Пользователь должен быть предварительно зарегистрирован на сайте. После назначения у него появится кнопка «Админ» при входе.</p>
+        <form id="addAdminForm" class="admin-form">
+          <div class="form-field">
+            <label for="newAdminEmail">Email пользователя</label>
+            <input id="newAdminEmail" type="email" placeholder="editor@example.com" required />
+          </div>
+          <div class="form-actions">
+            <button class="rect-btn" type="submit">Выдать права администратора</button>
+            <span class="form-status" id="addAdminStatus"></span>
+          </div>
+        </form>
+      </div>
+      <div id="adminUsersList" class="admin-table"></div>
+    </div>
+
+    <!-- Вкладка 4: Подключение Supabase -->
     <div id="adminTabDatabase" class="admin-panel" hidden>
       <div class="admin-db-card">
         <h3>Подключение Supabase (PostgreSQL + Auth)</h3>

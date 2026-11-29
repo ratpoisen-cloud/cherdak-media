@@ -124,3 +124,40 @@ create policy "Админ обновляет интеграции" on public.int
   );
 
 insert into public.integration_settings (id) values (1) on conflict (id) do nothing;
+
+-- 6. Управление ролями администраторов (только для действующих админов)
+create policy "Админ видит все профили" on public.profiles
+  for select using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+create or replace function public.set_user_role_by_email(target_email text, new_role text)
+returns void as $$
+declare
+  caller_is_admin boolean;
+begin
+  select exists(
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  ) into caller_is_admin;
+
+  if not caller_is_admin then
+    raise exception 'Только администратор может изменять роли';
+  end if;
+
+  if new_role not in ('reader', 'admin') then
+    raise exception 'Недопустимая роль: %', new_role;
+  end if;
+
+  update public.profiles
+  set role = new_role
+  where lower(email) = lower(trim(target_email));
+
+  if not found then
+    raise exception 'Пользователь с email % не найден (сначала он должен зарегистрироваться на сайте)', target_email;
+  end if;
+end;
+$$ language plpgsql security definer;

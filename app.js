@@ -854,7 +854,12 @@ async function loadArticles() {
         .order('date', { ascending: false });
       if (error) throw error;
       if (data && data.length > 0) {
-        state.articles = data;
+        state.articles = data.map((row) => ({
+          ...row,
+          readTime: row.read_time || row.readTime || '5 мин',
+          sourceUrl: row.source_url || row.sourceUrl,
+          externalId: row.external_id || row.externalId
+        }));
       } else {
         const resp = await fetch('data/articles.json', { cache: 'no-store' });
         state.articles = await resp.json();
@@ -1007,6 +1012,93 @@ saveNoteBtn.addEventListener('click', () => {
 });
 
 // Табы админки
+async function renderAdminUsers() {
+  const listEl = document.getElementById('adminUsersList');
+  listEl.textContent = '';
+
+  if (!state.usingSupabase) {
+    listEl.appendChild(
+      createEl(
+        'div',
+        'state-message',
+        'Управление ролями пользователей работает после подключения Supabase.'
+      )
+    );
+    return;
+  }
+
+  const { data, error } = await state.sb
+    .from('profiles')
+    .select('id, email, display_name, role, created_at')
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    listEl.appendChild(createEl('div', 'state-message', `Ошибка загрузки: ${error.message}`));
+    return;
+  }
+
+  (data || []).forEach((prof) => {
+    const isAdmin = prof.role === 'admin';
+    const row = createEl('div', 'admin-row');
+    const info = createEl('div', 'admin-row__info');
+    info.appendChild(
+      createEl(
+        'span',
+        `status-pill-tag ${isAdmin ? '' : 'status-pill-tag--hidden'}`,
+        isAdmin ? 'Администратор' : 'Читатель'
+      )
+    );
+    info.appendChild(createEl('h3', 'admin-row__title', prof.email || prof.display_name || prof.id));
+
+    const actions = createEl('div', 'admin-row__actions');
+    if (!state.user || prof.id !== state.user.id) {
+      const btn = createEl(
+        'button',
+        'social-btn',
+        isAdmin ? 'Снять права админа' : 'Сделать админом'
+      );
+      btn.type = 'button';
+      btn.onclick = async () => {
+        await state.sb.rpc('set_user_role_by_email', {
+          target_email: prof.email,
+          new_role: isAdmin ? 'reader' : 'admin'
+        });
+        renderAdminUsers();
+      };
+      actions.appendChild(btn);
+    }
+
+    row.append(info, actions);
+    listEl.appendChild(row);
+  });
+}
+
+document.getElementById('addAdminForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const statusEl = document.getElementById('addAdminStatus');
+  const email = document.getElementById('newAdminEmail').value.trim();
+  statusEl.textContent = '';
+
+  if (!state.usingSupabase) {
+    statusEl.textContent = 'Доступно только в режиме Supabase.';
+    return;
+  }
+
+  const { error } = await state.sb.rpc('set_user_role_by_email', {
+    target_email: email,
+    new_role: 'admin'
+  });
+
+  if (error) {
+    statusEl.textContent = error.message;
+    return;
+  }
+
+  document.getElementById('newAdminEmail').value = '';
+  statusEl.textContent = 'Права администратора выданы ✓';
+  renderAdminUsers();
+});
+
 document.querySelectorAll('.admin-tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     const target = tab.dataset.adminTab;
@@ -1015,7 +1107,9 @@ document.querySelectorAll('.admin-tab').forEach((tab) => {
     });
     document.getElementById('adminTabArticles').hidden = target !== 'articles';
     document.getElementById('adminTabIntegrations').hidden = target !== 'integrations';
+    document.getElementById('adminTabAdmins').hidden = target !== 'admins';
     document.getElementById('adminTabDatabase').hidden = target !== 'database';
+    if (target === 'admins') renderAdminUsers();
   });
 });
 
