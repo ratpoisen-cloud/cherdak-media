@@ -170,23 +170,10 @@ button {
   transform: translateY(-2px);
 }
 
-.wordmark__stack {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
 .wordmark__text {
   display: flex;
   align-items: baseline;
   gap: 8px;
-}
-
-.wordmark__tagline {
-  color: var(--muted);
-  font: 9px / 1 var(--mono);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 
 .wordmark__name {
