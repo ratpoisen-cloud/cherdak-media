@@ -18,6 +18,7 @@ const state = {
   articles: [],
   rubric: 'all',
   source: 'all',
+  tag: '',
   query: '',
   activeArticleId: null,
   user: null,
@@ -611,10 +612,54 @@ function hideAllViews() {
   readingProgressBar.style.width = '0%';
 }
 
+function parseTagsInput(raw) {
+  const seen = new Set();
+  return String(raw || '')
+    .split(/[,\s]+/)
+    .map((t) => t.replace(/^#+/, '').trim().toLowerCase())
+    .filter((t) => {
+      if (!t || seen.has(t)) return false;
+      seen.add(t);
+      return true;
+    });
+}
+
+function selectTagFilter(tag) {
+  state.tag = state.tag === tag ? '' : tag;
+  if (!articlePage.hidden || !libraryView.hidden || !adminView.hidden) {
+    showHome(true);
+  }
+  renderFeatured();
+  renderGrid();
+  document.getElementById('archiveSection')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function buildTagList(tags, { center = false, limit = 10 } = {}) {
+  const list = Array.isArray(tags) ? tags.slice(0, limit) : [];
+  if (list.length === 0) return null;
+  const wrap = createEl('div', `tag-list${center ? ' tag-list--center' : ''}`);
+  list.forEach((tag) => {
+    const clean = String(tag).replace(/^#+/, '');
+    const chip = createEl(
+      'button',
+      `tag-chip${state.tag === clean ? ' tag-chip--active' : ''}`,
+      `#${clean}`
+    );
+    chip.type = 'button';
+    chip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectTagFilter(clean);
+    });
+    wrap.appendChild(chip);
+  });
+  return wrap;
+}
+
 function renderFeatured() {
   const pub = getPublicArticles();
   const hero = pub[0];
-  const isUnfiltered = state.rubric === 'all' && state.source === 'all' && !state.query.trim();
+  const isUnfiltered =
+    state.rubric === 'all' && state.source === 'all' && !state.tag && !state.query.trim();
 
   if (!hero || !isUnfiltered) {
     featuredSection.hidden = true;
@@ -646,7 +691,10 @@ function renderFeatured() {
   readBtn.type = 'button';
   byline.appendChild(readBtn);
 
-  copy.append(meta, title, excerpt, byline);
+  copy.append(meta, title, excerpt);
+  const heroTags = buildTagList(hero.tags, { limit: 4 });
+  if (heroTags) copy.appendChild(heroTags);
+  copy.appendChild(byline);
   featuredArticle.append(imgWrap, copy);
   featuredArticle.onclick = () => openArticle(hero.id);
 }
@@ -674,6 +722,8 @@ function buildArticleCard(item) {
   const excerpt = createEl('p', 'article-card__excerpt', item.excerpt || '');
 
   copy.append(meta, title, excerpt);
+  const cardTags = buildTagList(item.tags, { limit: 3 });
+  if (cardTags) copy.appendChild(cardTags);
   top.append(imgWrap, copy);
 
   const footer = createEl('div', 'article-card__footer');
@@ -696,20 +746,36 @@ function buildArticleCard(item) {
 function renderGrid() {
   const pub = getPublicArticles();
   const q = state.query.trim().toLowerCase();
-  const isUnfiltered = state.rubric === 'all' && state.source === 'all' && !q;
+  const isUnfiltered =
+    state.rubric === 'all' && state.source === 'all' && !state.tag && !q;
 
   const baseList = isUnfiltered && pub.length > 1 ? pub.slice(1) : pub;
 
   const filtered = baseList.filter((item) => {
     const matchRubric = state.rubric === 'all' || item.rubric === state.rubric;
     const matchSource = state.source === 'all' || item.source === state.source;
+    const matchTag =
+      !state.tag ||
+      (Array.isArray(item.tags) &&
+        item.tags.some((t) => String(t).replace(/^#+/, '').toLowerCase() === state.tag));
     const matchQuery =
       !q ||
       (item.title && item.title.toLowerCase().includes(q)) ||
       (item.excerpt && item.excerpt.toLowerCase().includes(q)) ||
-      (item.author && item.author.toLowerCase().includes(q));
-    return matchRubric && matchSource && matchQuery;
+      (item.author && item.author.toLowerCase().includes(q)) ||
+      (Array.isArray(item.tags) && item.tags.some((t) => String(t).toLowerCase().includes(q)));
+    return matchRubric && matchSource && matchTag && matchQuery;
   });
+
+  const activeTagBtn = document.getElementById('activeTagClearBtn');
+  if (activeTagBtn) {
+    if (state.tag) {
+      activeTagBtn.hidden = false;
+      activeTagBtn.textContent = `#${state.tag} ×`;
+    } else {
+      activeTagBtn.hidden = true;
+    }
+  }
 
   feedHeading.textContent = state.rubric === 'all' ? 'Материалы' : state.rubric;
   resultCount.textContent = `Показано: ${filtered.length}`;
@@ -763,6 +829,8 @@ function renderArticlePage(articleId) {
   hero.append(meta, createEl('h1', '', article.title));
   if (article.lead) hero.appendChild(createEl('p', 'article-hero__lead', article.lead));
   hero.appendChild(createEl('div', 'article-authorline', article.author || 'Редакция Чердака'));
+  const pageTags = buildTagList(article.tags, { center: true });
+  if (pageTags) hero.appendChild(pageTags);
 
   if (article.image) {
     const img = createEl('img', 'article-hero__image');
@@ -1030,6 +1098,7 @@ async function persistArticleChange(article) {
       quote: article.quote || null,
       author: article.author,
       image: article.image,
+      tags: Array.isArray(article.tags) ? article.tags : [],
       read_time: article.readTime || '5 мин',
       date: article.date
     });
@@ -1060,11 +1129,13 @@ function openArticleEditor(article = null) {
     document.getElementById('editExcerpt').value = article.excerpt || '';
     document.getElementById('editBody').value = (article.body || []).join('\n\n');
     document.getElementById('editQuote').value = article.quote || '';
+    document.getElementById('editTags').value = (article.tags || []).join(', ');
   } else {
     editorModalTitle.textContent = 'Новая статья';
     articleEditorForm.reset();
     document.getElementById('editArticleId').value = '';
     document.getElementById('editAuthor').value = '@mgotsk';
+    document.getElementById('editTags').value = '';
     document.getElementById('editImage').value =
       'brand/Vintage_Victorian_ink_engraving_illustration_fine_dark_charc.jpg';
   }
@@ -1371,6 +1442,7 @@ articleEditorForm.addEventListener('submit', async (e) => {
   const excerpt = document.getElementById('editExcerpt').value.trim();
   const bodyRaw = document.getElementById('editBody').value;
   const quote = document.getElementById('editQuote').value.trim();
+  const tags = parseTagsInput(document.getElementById('editTags').value);
   const body = bodyRaw
     .split(/\n\s*\n/)
     .map((p) => p.trim())
@@ -1380,7 +1452,7 @@ articleEditorForm.addEventListener('submit', async (e) => {
   if (id) {
     target = state.articles.find((a) => a.id === id);
     if (target) {
-      Object.assign(target, { title, rubric, author, image, excerpt, body, quote: quote || null });
+      Object.assign(target, { title, rubric, author, image, excerpt, body, quote: quote || null, tags });
     }
   } else {
     target = {
@@ -1394,6 +1466,7 @@ articleEditorForm.addEventListener('submit', async (e) => {
       excerpt,
       body,
       quote: quote || null,
+      tags,
       author,
       image,
       readTime: `${Math.max(1, Math.ceil(bodyRaw.split(/\s+/).length / 180))} мин`,
@@ -1496,9 +1569,16 @@ menuToggle.addEventListener('click', () => {
   menuToggle.setAttribute('aria-expanded', String(opening));
 });
 
+document.getElementById('activeTagClearBtn').addEventListener('click', () => {
+  state.tag = '';
+  renderFeatured();
+  renderGrid();
+});
+
 document.getElementById('resetFilters').addEventListener('click', () => {
   state.rubric = 'all';
   state.source = 'all';
+  state.tag = '';
   state.query = '';
   sourceFilter.value = 'all';
   searchInput.value = '';
@@ -1513,6 +1593,7 @@ document.getElementById('homeLink').addEventListener('click', (e) => {
   e.preventDefault();
   state.rubric = 'all';
   state.source = 'all';
+  state.tag = '';
   state.query = '';
   sourceFilter.value = 'all';
   searchInput.value = '';
@@ -1585,7 +1666,19 @@ function updateSelectionToolbar() {
 
   const range = sel.getRangeAt(0);
   const readingEl = articlePageContent.querySelector('.article-reading');
-  if (!readingEl || !readingEl.contains(range.commonAncestorContainer)) {
+  const node =
+    range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+      ? range.commonAncestorContainer
+      : range.commonAncestorContainer.parentElement;
+
+  const inArticleBody =
+    readingEl &&
+    node &&
+    readingEl.contains(node) &&
+    Boolean(node.closest('.article-reading > p, .article-reading > blockquote')) &&
+    !node.closest('.article-source, .article-nav-links');
+
+  if (!inArticleBody) {
     hideSelectionToolbar();
     return;
   }

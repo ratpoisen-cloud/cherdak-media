@@ -218,3 +218,7 @@ alter table public.highlights enable row level security;
 
 create policy "Пользователь управляет своими цитатами и примечаниями" on public.highlights
   for all using (auth.uid() = user_id);
+
+-- 9. Хэштеги к статьям
+alter table public.articles
+  add column if not exists tags jsonb not null default '[]'::jsonb;

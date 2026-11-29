@@ -139,6 +139,7 @@
           <h2 id="feedHeading">Материалы</h2>
         </div>
         <div class="archive-controls">
+          <button class="tag-chip tag-chip--active" id="activeTagClearBtn" type="button" hidden></button>
           <span class="result-count" id="resultCount"></span>
           <label class="source-select-label" for="sourceFilter">ИСТОЧНИК</label>
           <select id="sourceFilter" aria-label="Фильтр по источнику">
@@ -428,6 +429,10 @@
         <div class="form-field">
           <label for="editQuote">Цитата (необязательно)</label>
           <input id="editQuote" type="text" />
+        </div>
+        <div class="form-field">
+          <label for="editTags">Хэштеги (через запятую, например: ерофеев, классика, рецензия)</label>
+          <input id="editTags" type="text" placeholder="литература, рецензия, классика" />
         </div>
         <div class="form-actions">
           <button class="rect-btn" type="submit">Сохранить статью</button>

@@ -186,7 +186,7 @@ button {
 .wordmark__text {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 5px;
 }
 
 .wordmark__name {
@@ -197,8 +197,8 @@ button {
 
 .wordmark__suffix {
   color: var(--wine);
-  font: 500 10px / 1 var(--mono);
-  letter-spacing: 0.14em;
+  font: italic 600 20px / 0.9 var(--display);
+  letter-spacing: 0.02em;
   text-transform: lowercase;
 }
 
@@ -1718,4 +1718,49 @@ button {
   background: rgba(223, 191, 194, 0.2);
   font: italic 15px / 1.6 var(--serif);
   color: var(--ink);
+}
+
+/* Фирменные хэштеги */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.tag-list--center {
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper-deep);
+  padding: 4px 8px;
+  color: var(--ink-soft);
+  font: 500 9.5px / 1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+}
+
+.tag-chip:hover {
+  border-color: var(--wine);
+  color: var(--wine);
+  background: var(--surface);
+}
+
+.tag-chip--active {
+  border-color: var(--wine);
+  background: var(--wine);
+  color: var(--paper);
+}
+
+.tag-chip--active:hover {
+  background: var(--wine-dark);
+  color: var(--paper);
 }
