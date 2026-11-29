@@ -87,7 +87,6 @@ const authPassword = document.getElementById('authPassword');
 const authSubmitBtn = document.getElementById('authSubmitBtn');
 const authToggleModeBtn = document.getElementById('authToggleModeBtn');
 const authErrorMsg = document.getElementById('authErrorMsg');
-const demoAuthSection = document.getElementById('demoAuthSection');
 
 // Кабинет закладок и заметок
 const libraryList = document.getElementById('libraryList');
@@ -173,7 +172,6 @@ function initSupabaseClient() {
 
   document.getElementById('cfgSupabaseUrl').value = url;
   document.getElementById('cfgSupabaseKey').value = key;
-  demoAuthSection.hidden = state.usingSupabase;
 }
 
 // --- АВТОРИЗАЦИЯ ---
@@ -976,24 +974,6 @@ authForm.addEventListener('submit', async (e) => {
     await restoreSession();
     authModal.hidden = true;
   }
-});
-
-document.getElementById('demoReaderBtn').addEventListener('click', async () => {
-  localStorage.setItem(
-    LS_KEYS.USER,
-    JSON.stringify({ id: 'demo-reader', email: 'reader@cherdak.media', role: 'reader' })
-  );
-  await restoreSession();
-  authModal.hidden = true;
-});
-
-document.getElementById('demoAdminBtn').addEventListener('click', async () => {
-  localStorage.setItem(
-    LS_KEYS.USER,
-    JSON.stringify({ id: 'demo-admin', email: 'admin@cherdak.media', role: 'admin' })
-  );
-  await restoreSession();
-  authModal.hidden = true;
 });
 
 bookmarksOpenBtn.addEventListener('click', openLibraryView);
