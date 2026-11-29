@@ -1532,3 +1532,112 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+.notes-box__head-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.text-link--sm {
+  padding: 4px 10px;
+  font-size: 9.5px;
+}
+
+.notes-box__actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Публичные комментарии под статьёй */
+.comments-section {
+  max-width: 680px;
+  margin: 0 auto 72px;
+}
+
+.comments-section__head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+
+.comments-section__head h3 {
+  margin: 6px 0 0;
+  font: 600 28px / 1.15 var(--display);
+}
+
+.comment-form {
+  margin-bottom: 24px;
+}
+
+.comment-form textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  padding: 12px 14px;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.comment-form textarea:focus {
+  outline: none;
+  border-color: var(--wine);
+}
+
+.comments-list {
+  display: grid;
+  gap: 14px;
+}
+
+.comment-item {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.comment-item__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.comment-item__author {
+  font: 600 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--wine);
+}
+
+.comment-item__date {
+  font: 10px var(--mono);
+  color: var(--muted);
+}
+
+.comment-item__text {
+  margin: 0;
+  font: 15px / 1.7 var(--serif);
+  color: var(--ink);
+}
+
+.comment-item__delete {
+  margin-top: 10px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: 10px var(--mono);
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.comment-item__delete:hover {
+  color: var(--wine);
+}

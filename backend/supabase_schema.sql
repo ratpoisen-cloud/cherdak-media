@@ -178,3 +178,26 @@ begin
   end if;
 end;
 $$ language plpgsql security definer;
+
+-- 7. Публичные комментарии читателей под статьями
+create table if not exists public.comments (
+  id bigint generated always as identity primary key,
+  article_id text not null references public.articles(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  author_name text not null,
+  comment_text text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_comments_article on public.comments (article_id, created_at desc);
+
+alter table public.comments enable row level security;
+
+create policy "Комментарии видны всем" on public.comments
+  for select using (true);
+
+create policy "Авторизованный пользователь добавляет комментарий" on public.comments
+  for insert with check (auth.uid() = user_id);
+
+create policy "Удаление своего комментария или админом" on public.comments
+  for delete using (auth.uid() = user_id or public.is_admin());

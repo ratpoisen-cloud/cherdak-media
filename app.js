@@ -212,7 +212,8 @@ function updateAuthUI() {
     const isReaderPreview = isAdmin && state.previewAsReader;
     authBtnLabel.textContent = isAdmin && !isReaderPreview ? 'Выйти (Админ)' : 'Выйти';
     bookmarksOpenBtn.hidden = false;
-    bookmarksCount.textContent = String(state.bookmarks.size);
+    const totalSaved = new Set([...state.bookmarks, ...Object.keys(state.notes)]).size;
+    bookmarksCount.textContent = String(totalSaved);
     adminOpenBtn.hidden = !isAdmin || isReaderPreview;
     exitReaderPreviewBtn.hidden = !isReaderPreview;
   } else {
@@ -341,6 +342,7 @@ async function saveArticleNote(articleId, text) {
   }
 
   noteSaveStatus.textContent = 'Сохранено ✓';
+  updateAuthUI();
   setTimeout(() => {
     noteSaveStatus.textContent = '';
   }, 2000);
@@ -351,14 +353,121 @@ function updateArticleBookmarkAndNoteUI(articleId) {
   bookmarkArticleBtn.textContent = isSaved ? 'В закладках ★' : 'Сохранить в закладки';
   bookmarkArticleBtn.classList.toggle('is-bookmarked', isSaved);
 
+  const openLibBtn = document.getElementById('openLibraryFromNoteBtn');
+  const commentForm = document.getElementById('commentForm');
+
   if (state.user) {
     noteGuestPrompt.hidden = true;
     noteEditorWrap.hidden = false;
+    openLibBtn.hidden = false;
+    commentForm.hidden = false;
     articleNoteInput.value = state.notes[articleId] || '';
   } else {
     noteGuestPrompt.hidden = false;
     noteEditorWrap.hidden = true;
+    openLibBtn.hidden = true;
+    commentForm.hidden = true;
   }
+}
+
+// --- ПУБЛИЧНЫЕ КОММЕНТАРИИ ---
+async function loadArticleComments(articleId) {
+  const listEl = document.getElementById('commentsList');
+  const countEl = document.getElementById('commentsCount');
+  listEl.textContent = '';
+  let comments = [];
+
+  if (state.usingSupabase) {
+    const { data } = await state.sb
+      .from('comments')
+      .select('id, user_id, author_name, comment_text, created_at')
+      .eq('article_id', articleId)
+      .order('created_at', { ascending: false });
+    comments = data || [];
+  } else {
+    try {
+      const map = JSON.parse(localStorage.getItem('cherdak_comments') || '{}');
+      comments = map[articleId] || [];
+    } catch {
+      comments = [];
+    }
+  }
+
+  countEl.textContent = String(comments.length);
+
+  if (comments.length === 0) {
+    listEl.appendChild(
+      createEl('p', 'notes-box__guest', 'Пока нет комментариев. Будьте первым, кто поделится мыслью.')
+    );
+    return;
+  }
+
+  comments.forEach((c) => {
+    const item = createEl('div', 'comment-item');
+    const top = createEl('div', 'comment-item__top');
+    top.appendChild(createEl('span', 'comment-item__author', c.author_name));
+    top.appendChild(
+      createEl('span', 'comment-item__date', (c.created_at || '').slice(0, 10))
+    );
+    item.appendChild(top);
+    item.appendChild(createEl('p', 'comment-item__text', c.comment_text));
+
+    const canDelete =
+      state.user && (state.user.id === c.user_id || state.user.role === 'admin');
+    if (canDelete) {
+      const delBtn = createEl('button', 'comment-item__delete', 'Удалить');
+      delBtn.type = 'button';
+      delBtn.onclick = () => deleteComment(c.id, articleId);
+      item.appendChild(delBtn);
+    }
+
+    listEl.appendChild(item);
+  });
+}
+
+async function postComment(articleId, text) {
+  if (!state.user) {
+    openAuthModal();
+    return;
+  }
+  const trimmed = text.trim();
+  if (!trimmed) return;
+
+  const authorName = (state.user.email || 'Читатель').split('@')[0];
+
+  if (state.usingSupabase) {
+    await state.sb.from('comments').insert({
+      article_id: articleId,
+      user_id: state.user.id,
+      author_name: authorName,
+      comment_text: trimmed
+    });
+  } else {
+    const map = JSON.parse(localStorage.getItem('cherdak_comments') || '{}');
+    const list = map[articleId] || [];
+    list.unshift({
+      id: Date.now(),
+      user_id: state.user.id,
+      author_name: authorName,
+      comment_text: trimmed,
+      created_at: new Date().toISOString()
+    });
+    map[articleId] = list;
+    localStorage.setItem('cherdak_comments', JSON.stringify(map));
+  }
+
+  await loadArticleComments(articleId);
+}
+
+async function deleteComment(commentId, articleId) {
+  if (state.usingSupabase) {
+    await state.sb.from('comments').delete().eq('id', commentId);
+  } else {
+    const map = JSON.parse(localStorage.getItem('cherdak_comments') || '{}');
+    map[articleId] = (map[articleId] || []).filter((c) => c.id !== commentId);
+    localStorage.setItem('cherdak_comments', JSON.stringify(map));
+  }
+  await loadArticleComments(articleId);
 }
 
 // --- ИНТЕГРАЦИИ ---
@@ -644,6 +753,7 @@ function renderArticlePage(articleId) {
 
   articlePageContent.append(hero, reading);
   updateArticleBookmarkAndNoteUI(article.id);
+  loadArticleComments(article.id);
 
   const related = pub.filter((a) => a.id !== article.id).slice(0, 3);
   relatedGrid.textContent = '';
@@ -1006,6 +1116,27 @@ saveNoteBtn.addEventListener('click', () => {
   if (state.activeArticleId) {
     saveArticleNote(state.activeArticleId, articleNoteInput.value);
   }
+});
+
+document.getElementById('openLibraryFromNoteBtn').addEventListener('click', openLibraryView);
+
+document.getElementById('publishNoteAsCommentBtn').addEventListener('click', async () => {
+  if (!state.activeArticleId) return;
+  const text = articleNoteInput.value.trim();
+  if (!text) return;
+  await saveArticleNote(state.activeArticleId, text);
+  await postComment(state.activeArticleId, text);
+  noteSaveStatus.textContent = 'Опубликовано в комментариях ✓';
+});
+
+document.getElementById('commentForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!state.activeArticleId) return;
+  const input = document.getElementById('commentInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  await postComment(state.activeArticleId, text);
 });
 
 // Табы админки

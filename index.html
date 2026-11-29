@@ -70,7 +70,7 @@
         </a>
 
         <button class="social-btn" id="bookmarksOpenBtn" type="button" hidden>
-          <span>Закладки (<span id="bookmarksCount">0</span>)</span>
+          <span>Мои заметки (<span id="bookmarksCount">0</span>)</span>
         </button>
 
         <button class="social-btn" id="adminOpenBtn" type="button" hidden>
@@ -197,18 +197,39 @@
     <section class="notes-box" id="articleNotesSection" aria-label="Личная заметка к статье">
       <div class="notes-box__head">
         <span class="eyebrow">ЛИЧНАЯ ЗАМЕТКА</span>
-        <span class="notes-box__status" id="noteSaveStatus"></span>
+        <div class="notes-box__head-right">
+          <span class="notes-box__status" id="noteSaveStatus"></span>
+          <button class="text-link text-link--sm" id="openLibraryFromNoteBtn" type="button" hidden>Все заметки и закладки →</button>
+        </div>
       </div>
       <div id="noteGuestPrompt" class="notes-box__guest" hidden>
-        <p>Авторизуйтесь, чтобы сохранять закладки и личные заметки к текстам.</p>
-        <button class="rect-btn" id="noteLoginBtn" type="button">Войти для заметок</button>
+        <p>Войдите, чтобы сохранять закладки, личные заметки и оставлять комментарии.</p>
+        <button class="rect-btn" id="noteLoginBtn" type="button">Войти</button>
       </div>
       <div id="noteEditorWrap" hidden>
         <textarea id="articleNoteInput" rows="4" placeholder="Запишите мысль, цитату или впечатление от статьи…"></textarea>
         <div class="notes-box__actions">
+          <button class="share-button" id="publishNoteAsCommentBtn" type="button">Опубликовать в комментариях</button>
           <button class="rect-btn" id="saveNoteBtn" type="button">Сохранить заметку</button>
         </div>
       </div>
+    </section>
+
+    <!-- Публичные комментарии под статьёй -->
+    <section class="comments-section" id="articleCommentsSection" aria-label="Комментарии читателей">
+      <div class="comments-section__head">
+        <span class="eyebrow">ОБСУЖДЕНИЕ</span>
+        <h3>Комментарии читателей (<span id="commentsCount">0</span>)</h3>
+      </div>
+
+      <form id="commentForm" class="comment-form" hidden>
+        <textarea id="commentInput" rows="3" placeholder="Оставьте комментарий под статьёй…" required></textarea>
+        <div class="notes-box__actions">
+          <button class="rect-btn" type="submit">Оставить комментарий</button>
+        </div>
+      </form>
+
+      <div id="commentsList" class="comments-list"></div>
     </section>
 
     <section class="related-section" id="relatedSection" hidden>
