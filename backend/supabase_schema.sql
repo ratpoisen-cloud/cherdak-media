@@ -1,0 +1,126 @@
+-- Supabase (PostgreSQL + Auth + RLS) схема для «Чердак Медиа»
+-- Выполните этот скрипт в Supabase Dashboard -> SQL Editor
+
+-- 1. Профили пользователей (связаны с auth.users)
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  display_name text,
+  role text not null default 'reader' check (role in ('reader', 'admin')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+create policy "Профиль виден владельцу" on public.profiles
+  for select using (auth.uid() = id);
+
+create policy "Обновление своего профиля" on public.profiles
+  for update using (auth.uid() = id);
+
+-- Автоматическое создание профиля при регистрации
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.profiles (id, email, display_name, role)
+  values (new.id, new.email, split_part(new.email, '@', 1), 'reader');
+  return new;
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+-- 2. Статьи журнала
+create table if not exists public.articles (
+  id text primary key,
+  external_id text unique,
+  status text not null default 'published' check (status in ('published', 'hidden')),
+  source text not null default 'Telegram',
+  source_url text,
+  rubric text not null default 'Литература',
+  title text not null,
+  excerpt text not null,
+  body jsonb not null default '[]'::jsonb,
+  quote text,
+  author text not null default 'Редакция Чердака',
+  image text,
+  read_time text not null default '5 мин',
+  date text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.articles enable row level security;
+
+create policy "Опубликованные статьи видны всем" on public.articles
+  for select using (
+    status = 'published'
+    or exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+create policy "Админ может управлять статьями" on public.articles
+  for all using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+-- 3. Закладки читателей
+create table if not exists public.bookmarks (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  article_id text not null references public.articles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (user_id, article_id)
+);
+
+alter table public.bookmarks enable row level security;
+
+create policy "Пользователь управляет своими закладками" on public.bookmarks
+  for all using (auth.uid() = user_id);
+
+-- 4. Личные заметки к статьям
+create table if not exists public.reading_notes (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  article_id text not null references public.articles(id) on delete cascade,
+  note_text text not null default '',
+  updated_at timestamptz not null default now(),
+  unique (user_id, article_id)
+);
+
+alter table public.reading_notes enable row level security;
+
+create policy "Пользователь управляет своими заметками" on public.reading_notes
+  for all using (auth.uid() = user_id);
+
+-- 5. Настройки интеграций (Telegram / Instagram / Редакция)
+create table if not exists public.integration_settings (
+  id int primary key default 1 check (id = 1),
+  telegram_channel text not null default 'photopoisen',
+  telegram_auto_sync boolean not null default true,
+  instagram_url text not null default 'https://instagram.com',
+  editorial_contact text not null default 'https://t.me/mgotsk',
+  updated_at timestamptz not null default now()
+);
+
+alter table public.integration_settings enable row level security;
+
+create policy "Настройки интеграций видны всем" on public.integration_settings
+  for select using (true);
+
+create policy "Админ обновляет интеграции" on public.integration_settings
+  for all using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.role = 'admin'
+    )
+  );
+
+insert into public.integration_settings (id) values (1) on conflict (id) do nothing;

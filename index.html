@@ -54,20 +54,32 @@
           </svg>
         </button>
 
-        <a class="social-btn social-btn--desktop" href="https://t.me/photopoisen" target="_blank" rel="noopener noreferrer" aria-label="Telegram-канал">
+        <a class="social-btn social-btn--desktop" id="headerTgLink" href="https://t.me/photopoisen" target="_blank" rel="noopener noreferrer" aria-label="Telegram-канал">
           <svg class="social-svg" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M21.5 3.5L2.5 10.8L9.6 13.6L18.2 6.8L11.7 15.1L17.9 19.8L21.5 3.5Z"/>
           </svg>
           <span>Telegram</span>
         </a>
 
-        <a class="social-btn social-btn--icon social-btn--desktop" href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram">
+        <a class="social-btn social-btn--icon social-btn--desktop" id="headerIgLink" href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram">
           <svg class="social-svg" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="4"/>
             <circle cx="12" cy="12" r="4"/>
             <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none"/>
           </svg>
         </a>
+
+        <button class="social-btn" id="bookmarksOpenBtn" type="button" hidden>
+          <span>Закладки (<span id="bookmarksCount">0</span>)</span>
+        </button>
+
+        <button class="social-btn" id="adminOpenBtn" type="button" hidden>
+          <span>Админ</span>
+        </button>
+
+        <button class="social-btn" id="authOpenBtn" type="button">
+          <span id="authBtnLabel">Войти</span>
+        </button>
 
         <button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">
           <span></span>
@@ -169,16 +181,220 @@
   <section class="wrap article-page" id="articlePage" hidden aria-label="Чтение статьи">
     <div class="article-toolbar">
       <button class="back-link" id="backToFeed" type="button">← Вернуться к журналу</button>
-      <button class="share-button" id="shareArticleBtn" type="button">Скопировать ссылку</button>
+      <div class="article-toolbar__actions">
+        <button class="share-button" id="bookmarkArticleBtn" type="button">Сохранить в закладки</button>
+        <button class="share-button" id="shareArticleBtn" type="button">Скопировать ссылку</button>
+      </div>
     </div>
 
     <article id="articlePageContent"></article>
+
+    <!-- Личные заметки к статье -->
+    <section class="notes-box" id="articleNotesSection" aria-label="Личная заметка к статье">
+      <div class="notes-box__head">
+        <span class="eyebrow">ЛИЧНАЯ ЗАМЕТКА</span>
+        <span class="notes-box__status" id="noteSaveStatus"></span>
+      </div>
+      <div id="noteGuestPrompt" class="notes-box__guest" hidden>
+        <p>Авторизуйтесь, чтобы сохранять закладки и личные заметки к текстам.</p>
+        <button class="rect-btn" id="noteLoginBtn" type="button">Войти для заметок</button>
+      </div>
+      <div id="noteEditorWrap" hidden>
+        <textarea id="articleNoteInput" rows="4" placeholder="Запишите мысль, цитату или впечатление от статьи…"></textarea>
+        <div class="notes-box__actions">
+          <button class="rect-btn" id="saveNoteBtn" type="button">Сохранить заметку</button>
+        </div>
+      </div>
+    </section>
 
     <section class="related-section" id="relatedSection" hidden>
       <h2>Читать далее</h2>
       <div class="articles-grid" id="relatedGrid"></div>
     </section>
   </section>
+
+  <!-- Личный кабинет: Закладки и заметки -->
+  <section class="wrap cabinet-page" id="libraryView" hidden aria-label="Закладки и заметки">
+    <div class="article-toolbar">
+      <button class="back-link" id="libraryBackBtn" type="button">← Вернуться к журналу</button>
+      <span class="eyebrow" id="libraryUserLabel">ЛИЧНЫЙ КАБИНЕТ</span>
+    </div>
+    <div class="cabinet-header">
+      <span class="eyebrow">ЧИТАТЕЛЬСКИЙ КАБИНЕТ</span>
+      <h1>Закладки и заметки</h1>
+    </div>
+    <div id="libraryList" class="cabinet-list"></div>
+  </section>
+
+  <!-- Админская панель -->
+  <section class="wrap cabinet-page" id="adminView" hidden aria-label="Админская панель">
+    <div class="article-toolbar">
+      <button class="back-link" id="adminBackBtn" type="button">← Вернуться к журналу</button>
+      <span class="eyebrow" id="adminDbBadge">РЕЖИМ: ЛОКАЛЬНАЯ БД</span>
+    </div>
+
+    <div class="cabinet-header cabinet-header--row">
+      <div>
+        <span class="eyebrow">ПАНЕЛЬ РЕДАКТОРА</span>
+        <h1>Управление журналом</h1>
+      </div>
+      <button class="rect-btn" id="newArticleBtn" type="button">+ Новая статья</button>
+    </div>
+
+    <div class="admin-tabs" role="tablist">
+      <button class="admin-tab is-active" data-admin-tab="articles" type="button">Публикации и видимость</button>
+      <button class="admin-tab" data-admin-tab="integrations" type="button">Интеграции с каналами</button>
+      <button class="admin-tab" data-admin-tab="database" type="button">Supabase / БД</button>
+    </div>
+
+    <!-- Вкладка 1: Статьи -->
+    <div id="adminTabArticles" class="admin-panel">
+      <div id="adminArticlesList" class="admin-table"></div>
+    </div>
+
+    <!-- Вкладка 2: Интеграции -->
+    <div id="adminTabIntegrations" class="admin-panel" hidden>
+      <form id="integrationsForm" class="admin-form">
+        <div class="form-field">
+          <label for="cfgTelegramChannel">Telegram-канал (username без @)</label>
+          <input id="cfgTelegramChannel" type="text" placeholder="photopoisen" required />
+        </div>
+        <div class="form-field form-field--checkbox">
+          <label>
+            <input id="cfgTelegramAutoSync" type="checkbox" />
+            <span>Автоматическая синхронизация новых постов включена</span>
+          </label>
+        </div>
+        <div class="form-field">
+          <label for="cfgInstagramUrl">Ссылка на Instagram</label>
+          <input id="cfgInstagramUrl" type="url" placeholder="https://instagram.com/..." required />
+        </div>
+        <div class="form-field">
+          <label for="cfgEditorialContact">Контакт редакции (ссылка)</label>
+          <input id="cfgEditorialContact" type="url" placeholder="https://t.me/mgotsk" required />
+        </div>
+        <div class="form-actions">
+          <button class="rect-btn" type="submit">Сохранить настройки</button>
+          <span class="form-status" id="integrationsStatus"></span>
+        </div>
+      </form>
+    </div>
+
+    <!-- Вкладка 3: Подключение Supabase -->
+    <div id="adminTabDatabase" class="admin-panel" hidden>
+      <div class="admin-db-card">
+        <h3>Подключение Supabase (PostgreSQL + Auth)</h3>
+        <p>Сейчас сайт поддерживает работу как в локальном режиме (<code>localStorage</code> + <code>data/articles.json</code>), так и через <strong>Supabase</strong> (работает прямо на GitHub Pages).</p>
+        <ol>
+          <li>Создайте проект на <strong>supabase.com</strong> и выполните SQL-скрипт из файла <code>backend/supabase_schema.sql</code> в разделе <em>SQL Editor</em>.</li>
+          <li>Вставьте <code>SUPABASE_URL</code> и <code>SUPABASE_ANON_KEY</code> в файл <code>supabase-config.js</code> (или введите ниже для локальной проверки в браузере).</li>
+        </ol>
+        <form id="supabaseConfigForm" class="admin-form">
+          <div class="form-field">
+            <label for="cfgSupabaseUrl">Supabase Project URL</label>
+            <input id="cfgSupabaseUrl" type="url" placeholder="https://xxxx.supabase.co" />
+          </div>
+          <div class="form-field">
+            <label for="cfgSupabaseKey">Supabase Anon Key</label>
+            <input id="cfgSupabaseKey" type="text" placeholder="eyJhbGciOi..." />
+          </div>
+          <div class="form-actions">
+            <button class="rect-btn" type="submit">Применить и переподключить</button>
+            <span class="form-status" id="supabaseStatus"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Модальное окно авторизации -->
+  <div class="modal-overlay" id="authModal" hidden role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-card__head">
+        <span class="eyebrow" id="authModeEyebrow">АВТОРИЗАЦИЯ</span>
+        <button class="icon-button" id="authCloseBtn" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <h2 id="authModalTitle">Вход в Чердак медиа</h2>
+      <p class="modal-card__desc" id="authModalDesc">Сохраняйте закладки, личные заметки к статьям или управляйте публикациями.</p>
+
+      <form id="authForm" class="admin-form">
+        <div class="form-field">
+          <label for="authEmail">Email</label>
+          <input id="authEmail" type="email" placeholder="name@example.com" required />
+        </div>
+        <div class="form-field">
+          <label for="authPassword">Пароль</label>
+          <input id="authPassword" type="password" placeholder="Минимум 6 символов" required />
+        </div>
+        <div class="form-actions">
+          <button class="rect-btn" id="authSubmitBtn" type="submit">Войти</button>
+          <button class="text-link" id="authToggleModeBtn" type="button">Регистрация</button>
+        </div>
+        <p class="form-status" id="authErrorMsg"></p>
+      </form>
+
+      <div id="demoAuthSection" class="demo-auth-box">
+        <span class="eyebrow">БЫСТРЫЙ ДЕМО-ВХОД (ЛОКАЛЬНЫЙ РЕЖИМ)</span>
+        <div class="demo-auth-actions">
+          <button class="social-btn" id="demoReaderBtn" type="button">Войти как Читатель</button>
+          <button class="social-btn" id="demoAdminBtn" type="button">Войти как Редактор (Админ)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно редактирования / создания статьи -->
+  <div class="modal-overlay" id="editorModal" hidden role="dialog" aria-modal="true" aria-labelledby="editorModalTitle">
+    <div class="modal-card modal-card--wide">
+      <div class="modal-card__head">
+        <span class="eyebrow">РЕДАКТОР СТАТЬИ</span>
+        <button class="icon-button" id="editorCloseBtn" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <h2 id="editorModalTitle">Редактировать материал</h2>
+      <form id="articleEditorForm" class="admin-form">
+        <input id="editArticleId" type="hidden" />
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="editTitle">Заголовок</label>
+            <input id="editTitle" type="text" required />
+          </div>
+          <div class="form-field">
+            <label for="editRubric">Рубрика</label>
+            <select id="editRubric">
+              <option value="Литература">Литература</option>
+              <option value="История">История</option>
+              <option value="Рецензии">Рецензии</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="editAuthor">Автор</label>
+            <input id="editAuthor" type="text" required />
+          </div>
+          <div class="form-field">
+            <label for="editImage">URL обложки</label>
+            <input id="editImage" type="text" placeholder="brand/..." />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="editExcerpt">Краткий анонс</label>
+          <textarea id="editExcerpt" rows="2" required></textarea>
+        </div>
+        <div class="form-field">
+          <label for="editBody">Текст статьи (абзацы разделяйте пустой строкой)</label>
+          <textarea id="editBody" rows="6" required></textarea>
+        </div>
+        <div class="form-field">
+          <label for="editQuote">Цитата (необязательно)</label>
+          <input id="editQuote" type="text" />
+        </div>
+        <div class="form-actions">
+          <button class="rect-btn" type="submit">Сохранить статью</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <footer class="site-footer">
     <div class="wrap footer-main">
@@ -192,13 +408,13 @@
         <p class="footer-tagline">Reading is sexy</p>
       </div>
       <div class="footer-links">
-        <a class="social-btn" href="https://t.me/photopoisen" target="_blank" rel="noopener noreferrer">
+        <a class="social-btn" id="footerTgLink" href="https://t.me/photopoisen" target="_blank" rel="noopener noreferrer">
           <svg class="social-svg" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M21.5 3.5L2.5 10.8L9.6 13.6L18.2 6.8L11.7 15.1L17.9 19.8L21.5 3.5Z"/>
           </svg>
           <span>Telegram</span>
         </a>
-        <a class="social-btn" href="https://instagram.com" target="_blank" rel="noopener noreferrer">
+        <a class="social-btn" id="footerIgLink" href="https://instagram.com" target="_blank" rel="noopener noreferrer">
           <svg class="social-svg" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="4"/>
             <circle cx="12" cy="12" r="4"/>
@@ -206,7 +422,7 @@
           </svg>
           <span>Instagram</span>
         </a>
-        <a class="social-btn" href="https://t.me/mgotsk" target="_blank" rel="noopener noreferrer">
+        <a class="social-btn" id="footerEditorialLink" href="https://t.me/mgotsk" target="_blank" rel="noopener noreferrer">
           <span>Редакция · @mgotsk</span>
         </a>
       </div>
@@ -221,6 +437,8 @@
     <span id="readingProgressBar"></span>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+  <script src="supabase-config.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>
