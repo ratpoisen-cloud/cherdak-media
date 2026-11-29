@@ -157,17 +157,30 @@ button {
   color: var(--ink);
 }
 
-.wordmark__icon {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-  display: block;
+.wordmark__monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: var(--surface);
+  font: 700 16px / 1 var(--display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
   flex-shrink: 0;
-  transition: transform 0.2s ease;
+  transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
-.wordmark:hover .wordmark__icon {
-  transform: translateY(-2px);
+.wordmark__monogram i {
+  font-style: italic;
+  color: var(--wine);
+}
+
+.wordmark:hover .wordmark__monogram {
+  border-color: var(--wine);
+  transform: translateY(-1px);
 }
 
 .wordmark__text {
