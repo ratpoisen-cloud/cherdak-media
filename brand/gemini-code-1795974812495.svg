@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" fill="none">
+  <!-- Нижняя обложка / обрез -->
+  <path d="M24 114 Q62 102 100 122 Q138 102 176 114 L170 125 Q135 113 100 131 Q65 113 30 125 Z" fill="#CFA6AA"/>
+  
+  <!-- Средний блок страниц -->
+  <path d="M28 104 Q64 92 100 112 Q136 92 172 104 L176 114 Q138 102 100 122 Q62 102 24 114 Z" fill="#EBD7D9"/>
+
+  <!-- Верхний разворот страниц -->
+  <path d="M34 82 Q68 76 100 100 V122 Q66 100 28 106 Z" fill="#FAF8F5" stroke="#C59B9F" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M166 82 Q132 76 100 100 V122 Q134 100 172 106 Z" fill="#FAF8F5" stroke="#C59B9F" stroke-width="1.4" stroke-linejoin="round"/>
+
+  <!-- Текстовые плашки на развороте -->
+  <path d="M43 89 Q68 85 93 103 V114 Q66 97 38 101 Z" fill="#E5C8CB"/>
+  <path d="M157 89 Q132 85 107 103 V114 Q134 97 162 101 Z" fill="#E5C8CB"/>
+
+  <!-- Деликатные линии-строчки -->
+  <path d="M49 96 Q69 93 87 105" stroke="#5A4D4E" stroke-opacity="0.4" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M151 96 Q131 93 113 105" stroke="#5A4D4E" stroke-opacity="0.4" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

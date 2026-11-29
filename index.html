@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#FAF8F5" />
+  <meta name="description" content="Чердак Медиа — независимое культурное медиа о литературе, искусстве, истории и культуре. «Красота изменяет ткань реальности» — Донна Тартт." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Чердак Медиа" />
+  <meta property="og:title" content="Чердак Медиа — независимый культурный журнал" />
+  <meta property="og:description" content="Литература, искусство, история и культура." />
+  <title>Чердак Медиа — независимый культурный журнал</title>
+  <link rel="icon" type="image/svg+xml" href="brand/gemini-code-1795974816362.svg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержанию</a>
+
+  <div class="edition-bar">
+    <div class="wrap edition-bar__inner">
+      <span>НЕЗАВИСИМОЕ КУЛЬТУРНОЕ МЕДИА · VOL. 01</span>
+      <span class="edition-bar__right">ЛИТЕРАТУРА / ИСКУССТВО / ИСТОРИЯ / КУЛЬТУРА</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header-main">
+      <a class="wordmark" href="./" id="homeLink" aria-label="Чердак Медиа — на главную">
+        <img class="wordmark__icon" src="brand/gemini-code-1795974816362.svg" alt="" />
+        <span class="wordmark__text">
+          <span class="wordmark__name">ЧЕРДАК</span>
+          <span class="wordmark__suffix">МЕДИА</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Основная навигация">
+        <button class="nav-link is-active" type="button" data-rubric="all">Все материалы</button>
+        <button class="nav-link" type="button" data-rubric="Литература">Литература</button>
+        <button class="nav-link" type="button" data-rubric="История">История</button>
+        <button class="nav-link" type="button" data-rubric="Рецензии">Рецензии</button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-button" id="searchToggle" type="button" aria-label="Открыть поиск" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"></circle>
+            <path d="m16 16 5 5"></path>
+          </svg>
+        </button>
+
+        <a class="social-btn social-btn--desktop" href="https://t.me/photopoisen" target="_blank" rel="noopener noreferrer" aria-label="Telegram-канал">
+          <svg class="social-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21.5 3.5L2.5 10.8L9.6 13.6L18.2 6.8L11.7 15.1L17.9 19.8L21.5 3.5Z"/>
+          </svg>
+          <span>Telegram</span>
+        </a>
+
+        <a class="social-btn social-btn--icon social-btn--desktop" href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram">
+          <svg class="social-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="4"/>
+            <circle cx="12" cy="12" r="4"/>
+            <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none"/>
+          </svg>
+        </a>
+
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-nav" id="mobileNav" hidden>
+      <button class="nav-link is-active" type="button" data-rubric="all">Все материалы</button>
+      <button class="nav-link" type="button" data-rubric="Литература">Литература</button>
+      <button class="nav-link" type="button" data-rubric="История">История</button>
+      <button class="nav-link" type="button" data-rubric="Рецензии">Рецензии</button>
+    </div>
+
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="wrap search-panel__inner">
+        <label for="searchInput">ПОИСК ПО АРХИВУ</label>
+        <input id="searchInput" type="search" placeholder="Название, автор или тема…" autocomplete="off" />
+        <button id="searchClose" type="button" aria-label="Закрыть поиск">×</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Главная страница -->
+  <main id="main" class="wrap main-content">
+    <section class="intro" id="introBlock" aria-label="О медиа">
+      <div class="intro__topline">
+        <span class="eyebrow">ЦИФРОВОЙ ЖУРНАЛ · НЕЗАВИСИМОЕ ИЗДАНИЕ</span>
+        <span class="issue-mark">VOL. 01 <i>—</i> 2026</span>
+      </div>
+      <h1>Красота изменяет<br /><em>ткань реальности.</em></h1>
+      <div class="intro__quote-author">— Донна Тартт</div>
+      <div class="intro__bottom">
+        <p>Медиа о литературе, искусстве, истории и людях.<br />Смотрим внимательнее. Читаем глубже. Думаем самостоятельно.</p>
+        <span class="intro__index" id="introIndex">01 / 04<br />ЧЕРДАК МЕДИА</span>
+      </div>
+    </section>
+
+    <section class="featured-section" id="featuredSection" hidden aria-label="Главный материал">
+      <div class="section-kicker">
+        <span>В ФОКУСЕ</span>
+        <span class="section-kicker__line"></span>
+        <span id="featuredDate"></span>
+      </div>
+      <article class="featured" id="featuredArticle"></article>
+    </section>
+
+    <section class="archive-section" id="archiveSection">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">ИЗБРАННОЕ И НОВОЕ</span>
+          <h2 id="feedHeading">Материалы</h2>
+        </div>
+        <div class="archive-controls">
+          <span class="result-count" id="resultCount"></span>
+          <label class="source-select-label" for="sourceFilter">ИСТОЧНИК</label>
+          <select id="sourceFilter" aria-label="Фильтр по источнику">
+            <option value="all">Все</option>
+            <option value="Telegram">Telegram</option>
+            <option value="Instagram">Instagram</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="articles-grid" id="articlesGrid" aria-live="polite"></div>
+
+      <div class="state-message" id="loadingState">
+        Загружаем архив<span class="loading-dots">···</span>
+      </div>
+
+      <div class="state-message" id="emptyState" hidden>
+        <span class="eyebrow">ПОКА ПУСТО</span>
+        <h3>В этом разделе пока нет материалов.</h3>
+        <p>Попробуйте другую рубрику или сбросьте фильтры.</p>
+        <button class="text-link" id="resetFilters" type="button">Сбросить фильтры ↗</button>
+      </div>
+
+      <div class="state-message state-message--error" id="errorState" hidden>
+        <span class="eyebrow">АРХИВ НЕДОСТУПЕН</span>
+        <h3>Не удалось загрузить материалы.</h3>
+        <p>Проверьте, что файл <code>data/articles.json</code> размещён на сервере и доступен по этому адресу.</p>
+        <button class="text-link" id="retryLoad" type="button">Попробовать ещё раз ↗</button>
+      </div>
+    </section>
+
+    <section class="manifesto" id="manifesto">
+      <div class="manifesto__label">НЕБОЛЬШОЕ ЗАЯВЛЕНИЕ</div>
+      <div class="manifesto__content">
+        <h2>У нас есть<br /><em>свой взгляд.</em></h2>
+        <p>Мы собираем тексты, образы и идеи, которые не заканчиваются после прочтения. Не стремимся быть нейтральными — стремимся быть внимательными.</p>
+        <a href="https://t.me/photopoisen" target="_blank" rel="noopener noreferrer" class="text-link">Написать редакции ↗</a>
+      </div>
+      <span class="manifesto__ornament" aria-hidden="true">Ч.</span>
+    </section>
+  </main>
+
+  <!-- Полноэкранная страница статьи -->
+  <section class="wrap article-page" id="articlePage" hidden aria-label="Чтение статьи">
+    <div class="article-toolbar">
+      <button class="back-link" id="backToFeed" type="button">← Вернуться к журналу</button>
+      <button class="share-button" id="shareArticleBtn" type="button">Скопировать ссылку</button>
+    </div>
+
+    <article id="articlePageContent"></article>
+
+    <section class="related-section" id="relatedSection" hidden>
+      <h2>Читать далее</h2>
+      <div class="articles-grid" id="relatedGrid"></div>
+    </section>
+  </section>
+
+  <footer class="site-footer">
+    <div class="wrap footer-main">
+      <div>
+        <a class="wordmark" href="./">
+          <img class="wordmark__icon" src="brand/gemini-code-1795974816362.svg" alt="" />
+          <span class="wordmark__text">
+            <span class="wordmark__name">ЧЕРДАК</span>
+            <span class="wordmark__suffix">МЕДИА</span>
+          </span>
+        </a>
+        <p class="footer-tagline">Reading is sexy</p>
+      </div>
+      <div class="footer-links">
+        <a class="social-btn" href="https://t.me/photopoisen" target="_blank" rel="noopener noreferrer">
+          <svg class="social-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21.5 3.5L2.5 10.8L9.6 13.6L18.2 6.8L11.7 15.1L17.9 19.8L21.5 3.5Z"/>
+          </svg>
+          <span>Telegram</span>
+        </a>
+        <a class="social-btn" href="https://instagram.com" target="_blank" rel="noopener noreferrer">
+          <svg class="social-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="4"/>
+            <circle cx="12" cy="12" r="4"/>
+            <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>Instagram</span>
+        </a>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <span>READ SLOW. THINK DEEP.</span>
+      <span>© <span id="currentYear">2026</span> ЧЕРДАК МЕДИА</span>
+    </div>
+  </footer>
+
+  <div class="reading-progress" id="readingProgress" aria-hidden="true">
+    <span id="readingProgressBar"></span>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
