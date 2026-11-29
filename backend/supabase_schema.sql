@@ -125,14 +125,31 @@ create policy "Админ обновляет интеграции" on public.int
 
 insert into public.integration_settings (id) values (1) on conflict (id) do nothing;
 
--- 6. Управление ролями администраторов (только для действующих админов)
-create policy "Админ видит все профили" on public.profiles
-  for select using (
-    exists (
-      select 1 from public.profiles p
-      where p.id = auth.uid() and p.role = 'admin'
-    )
+-- Вспомогательная функция проверки роли админа без рекурсии в RLS
+create or replace function public.is_admin()
+returns boolean as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
   );
+$$ language sql stable security definer set search_path = public;
+
+-- 6. Управление ролями администраторов (только для действующих админов)
+drop policy if exists "Админ видит все профили" on public.profiles;
+create policy "Админ видит все профили" on public.profiles
+  for select using (public.is_admin());
+
+drop policy if exists "Опубликованные статьи видны всем" on public.articles;
+create policy "Опубликованные статьи видны всем" on public.articles
+  for select using (status = 'published' or public.is_admin());
+
+drop policy if exists "Админ может управлять статьями" on public.articles;
+create policy "Админ может управлять статьями" on public.articles
+  for all using (public.is_admin());
+
+drop policy if exists "Админ обновляет интеграции" on public.integration_settings;
+create policy "Админ обновляет интеграции" on public.integration_settings
+  for all using (public.is_admin());
 
 create or replace function public.set_user_role_by_email(target_email text, new_role text)
 returns void as $$
