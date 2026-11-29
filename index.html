@@ -77,6 +77,10 @@
           <span>Админ</span>
         </button>
 
+        <button class="social-btn" id="exitReaderPreviewBtn" type="button" hidden>
+          <span>Вернуться в админку</span>
+        </button>
+
         <button class="social-btn" id="authOpenBtn" type="button">
           <span id="authBtnLabel">Войти</span>
         </button>
@@ -230,7 +234,10 @@
   <section class="wrap cabinet-page" id="adminView" hidden aria-label="Админская панель">
     <div class="article-toolbar">
       <button class="back-link" id="adminBackBtn" type="button">← Вернуться к журналу</button>
-      <span class="eyebrow" id="adminDbBadge">РЕЖИМ: ЛОКАЛЬНАЯ БД</span>
+      <div class="article-toolbar__actions">
+        <button class="share-button" id="adminPreviewReaderBtn" type="button">Смотреть как читатель</button>
+        <span class="eyebrow" id="adminDbBadge">РЕЖИМ: ЛОКАЛЬНАЯ БД</span>
+      </div>
     </div>
 
     <div class="cabinet-header cabinet-header--row">

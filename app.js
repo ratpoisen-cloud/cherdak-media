@@ -22,6 +22,7 @@ const state = {
   activeArticleId: null,
   user: null,
   authMode: 'signin', // 'signin' | 'signup'
+  previewAsReader: false,
   bookmarks: new Set(),
   notes: {},
   integrations: { ...DEFAULT_INTEGRATIONS },
@@ -77,6 +78,7 @@ const authBtnLabel = document.getElementById('authBtnLabel');
 const bookmarksOpenBtn = document.getElementById('bookmarksOpenBtn');
 const bookmarksCount = document.getElementById('bookmarksCount');
 const adminOpenBtn = document.getElementById('adminOpenBtn');
+const exitReaderPreviewBtn = document.getElementById('exitReaderPreviewBtn');
 
 // Модалка авторизации
 const authModal = document.getElementById('authModal');
@@ -206,14 +208,19 @@ async function restoreSession() {
 
 function updateAuthUI() {
   if (state.user) {
-    authBtnLabel.textContent = state.user.role === 'admin' ? 'Выйти (Админ)' : 'Выйти';
+    const isAdmin = state.user.role === 'admin';
+    const isReaderPreview = isAdmin && state.previewAsReader;
+    authBtnLabel.textContent = isAdmin && !isReaderPreview ? 'Выйти (Админ)' : 'Выйти';
     bookmarksOpenBtn.hidden = false;
     bookmarksCount.textContent = String(state.bookmarks.size);
-    adminOpenBtn.hidden = state.user.role !== 'admin';
+    adminOpenBtn.hidden = !isAdmin || isReaderPreview;
+    exitReaderPreviewBtn.hidden = !isReaderPreview;
   } else {
+    state.previewAsReader = false;
     authBtnLabel.textContent = 'Войти';
     bookmarksOpenBtn.hidden = true;
     adminOpenBtn.hidden = true;
+    exitReaderPreviewBtn.hidden = true;
   }
 
   if (state.activeArticleId) {
@@ -978,6 +985,16 @@ authForm.addEventListener('submit', async (e) => {
 
 bookmarksOpenBtn.addEventListener('click', openLibraryView);
 adminOpenBtn.addEventListener('click', openAdminView);
+document.getElementById('adminPreviewReaderBtn').addEventListener('click', () => {
+  state.previewAsReader = true;
+  updateAuthUI();
+  showHome(true);
+});
+exitReaderPreviewBtn.addEventListener('click', () => {
+  state.previewAsReader = false;
+  updateAuthUI();
+  openAdminView();
+});
 document.getElementById('libraryBackBtn').addEventListener('click', () => showHome(true));
 document.getElementById('adminBackBtn').addEventListener('click', () => showHome(true));
 
