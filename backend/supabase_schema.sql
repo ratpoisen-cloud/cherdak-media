@@ -201,3 +201,20 @@ create policy "Авторизованный пользователь добав�
 
 create policy "Удаление своего комментария или админом" on public.comments
   for delete using (auth.uid() = user_id or public.is_admin());
+
+-- 8. Выделенные цитаты-закладки и примечания к фрагментам текста
+create table if not exists public.highlights (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  article_id text not null references public.articles(id) on delete cascade,
+  quote_text text not null,
+  note_text text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_highlights_user_article on public.highlights (user_id, article_id, created_at desc);
+
+alter table public.highlights enable row level security;
+
+create policy "Пользователь управляет своими цитатами и примечаниями" on public.highlights
+  for all using (auth.uid() = user_id);

@@ -1641,3 +1641,81 @@ button {
 .comment-item__delete:hover {
   color: var(--wine);
 }
+
+/* Плавающая панель при выделении текста (Desktop + Mobile/iPad) */
+.selection-toolbar {
+  position: fixed;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--wine);
+  border-radius: 3px;
+  box-shadow: 0 10px 28px rgba(24, 23, 23, 0.28);
+  padding: 4px;
+  gap: 2px;
+  transform: translateX(-50%);
+}
+
+.selection-toolbar__btn {
+  border: 0;
+  background: transparent;
+  color: var(--paper);
+  padding: 7px 12px;
+  font: 500 10.5px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background-color 0.15s ease;
+}
+
+.selection-toolbar__btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.selection-toolbar__btn--accent {
+  background: var(--wine);
+}
+
+.selection-toolbar__btn--accent:hover {
+  background: var(--wine-dark);
+}
+
+.selection-toolbar__sep {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Подсветка сохранённых цитат в тексте статьи */
+.saved-highlight {
+  background: rgba(223, 191, 194, 0.42);
+  color: inherit;
+  border-bottom: 1.5px solid var(--wine);
+  padding: 1px 2px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.highlight-preview {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--wine);
+  background: var(--paper-deep);
+  font: italic 15px / 1.6 var(--serif);
+  color: var(--ink-soft);
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.cabinet-item__quote {
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  border-left: 2px solid var(--rose);
+  background: rgba(223, 191, 194, 0.2);
+  font: italic 15px / 1.6 var(--serif);
+  color: var(--ink);
+}

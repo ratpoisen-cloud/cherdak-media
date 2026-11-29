@@ -477,6 +477,35 @@
     <span id="readingProgressBar"></span>
   </div>
 
+  <!-- Плавающая панель при выделении текста -->
+  <div class="selection-toolbar" id="selectionToolbar" hidden role="toolbar" aria-label="Действия с выделенным текстом">
+    <button class="selection-toolbar__btn" id="selBookmarkBtn" type="button">★ В закладки</button>
+    <span class="selection-toolbar__sep" aria-hidden="true"></span>
+    <button class="selection-toolbar__btn selection-toolbar__btn--accent" id="selNoteBtn" type="button">+ Примечание</button>
+  </div>
+
+  <!-- Модальное окно примечания к выделенному фрагменту -->
+  <div class="modal-overlay" id="highlightModal" hidden role="dialog" aria-modal="true" aria-labelledby="highlightModalTitle">
+    <div class="modal-card">
+      <div class="modal-card__head">
+        <span class="eyebrow">ПРИМЕЧАНИЕ К ФРАГМЕНТУ</span>
+        <button class="icon-button" id="highlightCloseBtn" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <h2 id="highlightModalTitle">Сохранить цитату</h2>
+      <blockquote class="highlight-preview" id="highlightQuotePreview"></blockquote>
+      <form id="highlightForm" class="admin-form">
+        <div class="form-field">
+          <label for="highlightNoteInput">Ваше примечание (необязательно)</label>
+          <textarea id="highlightNoteInput" rows="3" placeholder="Почему этот фрагмент важен…"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="rect-btn" type="submit">Сохранить</button>
+          <span class="form-status" id="highlightStatus"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
   <script src="supabase-config.js" defer></script>
   <script src="app.js" defer></script>

@@ -25,6 +25,8 @@ const state = {
   previewAsReader: false,
   bookmarks: new Set(),
   notes: {},
+  highlights: [],
+  pendingSelectionQuote: '',
   integrations: { ...DEFAULT_INTEGRATIONS },
   sb: null,
   usingSupabase: false
@@ -212,7 +214,11 @@ function updateAuthUI() {
     const isReaderPreview = isAdmin && state.previewAsReader;
     authBtnLabel.textContent = isAdmin && !isReaderPreview ? 'Выйти (Админ)' : 'Выйти';
     bookmarksOpenBtn.hidden = false;
-    const totalSaved = new Set([...state.bookmarks, ...Object.keys(state.notes)]).size;
+    const totalSaved = new Set([
+      ...state.bookmarks,
+      ...Object.keys(state.notes),
+      ...state.highlights.map((h) => h.article_id)
+    ]).size;
     bookmarksCount.textContent = String(totalSaved);
     adminOpenBtn.hidden = !isAdmin || isReaderPreview;
     exitReaderPreviewBtn.hidden = !isReaderPreview;
@@ -248,6 +254,7 @@ async function signOut() {
 async function loadUserLibrary() {
   state.bookmarks = new Set();
   state.notes = {};
+  state.highlights = [];
   if (!state.user) return;
 
   if (state.usingSupabase) {
@@ -264,17 +271,90 @@ async function loadUserLibrary() {
     if (nt) nt.forEach((row) => {
       state.notes[row.article_id] = row.note_text;
     });
+
+    const { data: hl } = await state.sb
+      .from('highlights')
+      .select('id, article_id, quote_text, note_text, created_at')
+      .eq('user_id', state.user.id)
+      .order('created_at', { ascending: false });
+    state.highlights = hl || [];
   } else {
     try {
       const bmMap = JSON.parse(localStorage.getItem(LS_KEYS.BOOKMARKS) || '{}');
       (bmMap[state.user.id] || []).forEach((id) => state.bookmarks.add(id));
       const ntMap = JSON.parse(localStorage.getItem(LS_KEYS.NOTES) || '{}');
       state.notes = ntMap[state.user.id] || {};
+      const hlMap = JSON.parse(localStorage.getItem('cherdak_highlights') || '{}');
+      state.highlights = hlMap[state.user.id] || [];
     } catch {
       state.bookmarks = new Set();
       state.notes = {};
+      state.highlights = [];
     }
   }
+}
+
+async function saveHighlight(articleId, quoteText, noteText) {
+  if (!state.user) {
+    openAuthModal();
+    return null;
+  }
+  const cleanQuote = quoteText.trim();
+  const cleanNote = (noteText || '').trim();
+  if (!cleanQuote) return null;
+
+  let created = null;
+  if (state.usingSupabase) {
+    const { data, error } = await state.sb
+      .from('highlights')
+      .insert({
+        user_id: state.user.id,
+        article_id: articleId,
+        quote_text: cleanQuote,
+        note_text: cleanNote
+      })
+      .select('id, article_id, quote_text, note_text, created_at')
+      .single();
+    if (!error && data) created = data;
+  } else {
+    created = {
+      id: Date.now(),
+      article_id: articleId,
+      quote_text: cleanQuote,
+      note_text: cleanNote,
+      created_at: new Date().toISOString()
+    };
+    const hlMap = JSON.parse(localStorage.getItem('cherdak_highlights') || '{}');
+    const arr = hlMap[state.user.id] || [];
+    arr.unshift(created);
+    hlMap[state.user.id] = arr;
+    localStorage.setItem('cherdak_highlights', JSON.stringify(hlMap));
+  }
+
+  if (created) {
+    state.highlights.unshift(created);
+    if (!state.bookmarks.has(articleId)) {
+      await toggleBookmark(articleId);
+    } else {
+      updateAuthUI();
+    }
+    if (state.activeArticleId === articleId) {
+      renderArticlePage(articleId);
+    }
+  }
+  return created;
+}
+
+async function deleteHighlight(highlightId) {
+  state.highlights = state.highlights.filter((h) => h.id !== highlightId);
+  if (state.usingSupabase) {
+    await state.sb.from('highlights').delete().eq('id', highlightId);
+  } else if (state.user) {
+    const hlMap = JSON.parse(localStorage.getItem('cherdak_highlights') || '{}');
+    hlMap[state.user.id] = state.highlights;
+    localStorage.setItem('cherdak_highlights', JSON.stringify(hlMap));
+  }
+  updateAuthUI();
 }
 
 async function toggleBookmark(articleId) {
@@ -692,16 +772,31 @@ function renderArticlePage(articleId) {
   }
 
   const reading = createEl('div', 'article-reading');
+  const articleHighlights = state.highlights.filter((h) => h.article_id === article.id);
   let dropCapApplied = false;
 
   (article.body || [])
     .map((p) => p.replace(/[\u200b-\u200d\ufeff]/g, '').trim())
     .filter((p) => p && !/^[-_=*—–·•\s]+$/.test(p))
     .forEach((pText) => {
-      const p = createEl('p', '', pText);
+      const p = createEl('p');
       if (!dropCapApplied && /^\p{L}/u.test(pText) && pText.length >= 40) {
         dropCapApplied = true;
         p.className = 'drop-cap';
+      }
+
+      const matched = articleHighlights.find((h) => h.quote_text && pText.includes(h.quote_text));
+      if (matched) {
+        const pos = pText.indexOf(matched.quote_text);
+        const before = pText.slice(0, pos);
+        const after = pText.slice(pos + matched.quote_text.length);
+        if (before) p.appendChild(document.createTextNode(before));
+        const mark = createEl('mark', 'saved-highlight', matched.quote_text);
+        if (matched.note_text) mark.title = `Примечание: ${matched.note_text}`;
+        p.appendChild(mark);
+        if (after) p.appendChild(document.createTextNode(after));
+      } else {
+        p.textContent = pText;
       }
       reading.appendChild(p);
     });
@@ -804,7 +899,11 @@ function openLibraryView() {
   libraryUserLabel.textContent = state.user.email || 'ЧИТАТЕЛЬ';
   libraryList.textContent = '';
 
-  const savedIds = new Set([...state.bookmarks, ...Object.keys(state.notes)]);
+  const savedIds = new Set([
+    ...state.bookmarks,
+    ...Object.keys(state.notes),
+    ...state.highlights.map((h) => h.article_id)
+  ]);
   const items = state.articles.filter((a) => savedIds.has(a.id));
 
   if (items.length === 0) {
@@ -812,7 +911,7 @@ function openLibraryView() {
       createEl(
         'div',
         'state-message',
-        'У вас пока нет сохранённых закладок и заметок. Откройте любую статью, чтобы добавить её сюда.'
+        'У вас пока нет сохранённых закладок и заметок. Выделите любой фрагмент текста в статье или добавьте статью в закладки.'
       )
     );
     return;
@@ -829,6 +928,22 @@ function openLibraryView() {
     if (state.notes[item.id]) {
       info.appendChild(createEl('p', 'cabinet-item__note', `Заметка: ${state.notes[item.id]}`));
     }
+
+    const itemHighlights = state.highlights.filter((h) => h.article_id === item.id);
+    itemHighlights.forEach((hl) => {
+      const qBox = createEl('div', 'cabinet-item__quote', `«${hl.quote_text}»`);
+      info.appendChild(qBox);
+      if (hl.note_text) {
+        info.appendChild(createEl('p', 'cabinet-item__note', `Примечание: ${hl.note_text}`));
+      }
+      const delHl = createEl('button', 'comment-item__delete', 'Удалить цитату');
+      delHl.type = 'button';
+      delHl.onclick = async () => {
+        await deleteHighlight(hl.id);
+        openLibraryView();
+      };
+      info.appendChild(delHl);
+    });
 
     const actions = createEl('div', 'admin-row__actions');
     const readBtn = createEl('button', 'social-btn', 'Открыть');
@@ -1433,3 +1548,123 @@ async function bootstrap() {
 }
 
 bootstrap();
+
+// --- ВЫДЕЛЕНИЕ ТЕКСТА (DESKTOP + IPAD + MOBILE) ---
+const selectionToolbar = document.getElementById('selectionToolbar');
+const selBookmarkBtn = document.getElementById('selBookmarkBtn');
+const selNoteBtn = document.getElementById('selNoteBtn');
+const highlightModal = document.getElementById('highlightModal');
+const highlightQuotePreview = document.getElementById('highlightQuotePreview');
+const highlightNoteInput = document.getElementById('highlightNoteInput');
+const highlightForm = document.getElementById('highlightForm');
+const highlightStatus = document.getElementById('highlightStatus');
+
+let selectionTimer = null;
+
+function hideSelectionToolbar() {
+  selectionToolbar.hidden = true;
+}
+
+function updateSelectionToolbar() {
+  if (articlePage.hidden || !state.activeArticleId) {
+    hideSelectionToolbar();
+    return;
+  }
+
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+    hideSelectionToolbar();
+    return;
+  }
+
+  const text = sel.toString().replace(/\s+/g, ' ').trim();
+  if (text.length < 4) {
+    hideSelectionToolbar();
+    return;
+  }
+
+  const range = sel.getRangeAt(0);
+  const readingEl = articlePageContent.querySelector('.article-reading');
+  if (!readingEl || !readingEl.contains(range.commonAncestorContainer)) {
+    hideSelectionToolbar();
+    return;
+  }
+
+  const rect = range.getBoundingClientRect();
+  if (!rect || (rect.width === 0 && rect.height === 0)) {
+    hideSelectionToolbar();
+    return;
+  }
+
+  state.pendingSelectionQuote = text;
+  selectionToolbar.hidden = false;
+
+  const tbWidth = selectionToolbar.offsetWidth || 240;
+  const centerX = rect.left + rect.width / 2;
+  const minX = tbWidth / 2 + 12;
+  const maxX = window.innerWidth - tbWidth / 2 - 12;
+  const clampedX = Math.max(minX, Math.min(maxX, centerX));
+
+  const topY = rect.top > 74 ? rect.top - 48 : rect.bottom + 12;
+
+  selectionToolbar.style.left = `${clampedX}px`;
+  selectionToolbar.style.top = `${Math.max(12, topY)}px`;
+}
+
+function scheduleSelectionCheck() {
+  clearTimeout(selectionTimer);
+  selectionTimer = setTimeout(updateSelectionToolbar, 140);
+}
+
+document.addEventListener('mouseup', scheduleSelectionCheck);
+document.addEventListener('touchend', scheduleSelectionCheck, { passive: true });
+document.addEventListener('selectionchange', scheduleSelectionCheck);
+window.addEventListener('scroll', hideSelectionToolbar, { passive: true });
+
+selBookmarkBtn.addEventListener('mousedown', (e) => e.preventDefault());
+selNoteBtn.addEventListener('mousedown', (e) => e.preventDefault());
+
+selBookmarkBtn.addEventListener('click', async () => {
+  const quote = state.pendingSelectionQuote;
+  if (!quote || !state.activeArticleId) return;
+  if (!state.user) {
+    hideSelectionToolbar();
+    openAuthModal();
+    return;
+  }
+  await saveHighlight(state.activeArticleId, quote, '');
+  window.getSelection()?.removeAllRanges();
+  hideSelectionToolbar();
+});
+
+selNoteBtn.addEventListener('click', () => {
+  const quote = state.pendingSelectionQuote;
+  if (!quote || !state.activeArticleId) return;
+  if (!state.user) {
+    hideSelectionToolbar();
+    openAuthModal();
+    return;
+  }
+  highlightQuotePreview.textContent = `«${quote}»`;
+  highlightNoteInput.value = '';
+  highlightStatus.textContent = '';
+  hideSelectionToolbar();
+  highlightModal.hidden = false;
+  highlightNoteInput.focus();
+});
+
+document.getElementById('highlightCloseBtn').addEventListener('click', () => {
+  highlightModal.hidden = true;
+});
+
+highlightForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!state.activeArticleId || !state.pendingSelectionQuote) return;
+  await saveHighlight(
+    state.activeArticleId,
+    state.pendingSelectionQuote,
+    highlightNoteInput.value
+  );
+  window.getSelection()?.removeAllRanges();
+  highlightModal.hidden = true;
+});
